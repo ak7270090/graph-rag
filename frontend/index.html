@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graph RAG</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117;
+      color: #e1e4e8;
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 24px 32px;
+      border-bottom: 1px solid #21262d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 18px; font-weight: 600; color: #f0f6fc; }
+    header span { font-size: 13px; color: #8b949e; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      height: calc(100vh - 65px);
+    }
+
+    .panel {
+      padding: 28px 32px;
+      border-right: 1px solid #21262d;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel:last-child { border-right: none; }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8b949e;
+    }
+
+    .tabs { display: flex; gap: 8px; }
+
+    .tab {
+      padding: 7px 16px;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+      background: transparent;
+      color: #8b949e;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab.active {
+      background: #1f6feb;
+      border-color: #1f6feb;
+      color: #fff;
+    }
+
+    .tab-content { display: none; flex-direction: column; gap: 12px; }
+    .tab-content.active { display: flex; }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      color: #e1e4e8;
+      font-size: 14px;
+      padding: 12px 14px;
+      outline: none;
+      resize: vertical;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus, input[type="text"]:focus { border-color: #1f6feb; }
+
+    textarea { min-height: 140px; }
+
+    .upload-area {
+      border: 2px dashed #30363d;
+      border-radius: 8px;
+      padding: 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .upload-area:hover { border-color: #1f6feb; }
+    .upload-area input { display: none; }
+    .upload-area p { color: #8b949e; font-size: 14px; margin-top: 8px; }
+    .upload-area strong { color: #e1e4e8; font-size: 15px; }
+
+    .file-name {
+      font-size: 13px;
+      color: #3fb950;
+      padding: 6px 0;
+    }
+
+    button.primary {
+      background: #1f6feb;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      align-self: flex-start;
+    }
+
+    button.primary:hover { background: #388bfd; }
+    button.primary:disabled { background: #21262d; color: #484f58; cursor: not-allowed; }
+
+    button.danger {
+      background: transparent;
+      color: #f85149;
+      border: 1px solid #f8514933;
+      border-radius: 7px;
+      padding: 7px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      align-self: flex-start;
+    }
+
+    button.danger:hover { background: #f8514911; }
+
+    .result-box {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #e1e4e8;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .result-box.success { border-color: #3fb95044; }
+    .result-box.error   { border-color: #f8514944; color: #f85149; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #8b949e;
+      margin-bottom: 6px;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .chip {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .chip.node { background: #1f6feb22; border: 1px solid #1f6feb55; color: #58a6ff; }
+    .chip.edge { background: #3fb95022; border: 1px solid #3fb95055; color: #3fb950; font-family: monospace; }
+
+    .graph-section { display: flex; flex-direction: column; gap: 14px; }
+
+    .stat-row {
+      display: flex;
+      gap: 16px;
+    }
+
+    .stat {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 12px 16px;
+      flex: 1;
+      text-align: center;
+    }
+
+    .stat .num { font-size: 24px; font-weight: 700; color: #58a6ff; }
+    .stat .lbl { font-size: 12px; color: #8b949e; margin-top: 2px; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #ffffff44;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      color: #484f58;
+      font-size: 14px;
+      text-align: center;
+      padding: 24px 0;
+    }
+
+    .answer-section { display: flex; flex-direction: column; gap: 20px; }
+
+    .result-block {
+      border-radius: 10px;
+      border: 1px solid #30363d;
+      overflow: hidden;
+    }
+
+    .result-block-header {
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-block-header .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .result-block.graph  .result-block-header { background: #1f6feb18; color: #58a6ff; border-bottom: 1px solid #1f6feb33; }
+    .result-block.graph  .dot                 { background: #58a6ff; }
+    .result-block.vector .result-block-header { background: #6e40c918; color: #bc8cff; border-bottom: 1px solid #6e40c933; }
+    .result-block.vector .dot                 { background: #bc8cff; }
+    .result-block.combined .result-block-header { background: #3fb95018; color: #3fb950; border-bottom: 1px solid #3fb95033; }
+    .result-block.combined .dot               { background: #3fb950; }
+
+    .result-block-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .answer-text {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #e1e4e8;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .sub-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #484f58;
+      margin-bottom: 5px;
+    }
+
+    .chunk-card {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-left: 3px solid #6e40c9;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #8b949e;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .chunk-index {
+      font-size: 10px;
+      font-weight: 700;
+      color: #6e40c9;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+
+    .chunks-list { display: flex; flex-direction: column; gap: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Graph RAG</h1>
+  <span>Neo4j + ChromaDB + GPT-4o-mini</span>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: Add Knowledge -->
+  <div class="panel">
+    <div class="panel-title">Add Knowledge</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('text')">Paste Text</button>
+      <button class="tab" onclick="switchTab('file')">Upload File</button>
+    </div>
+
+    <!-- Text tab -->
+    <div class="tab-content active" id="tab-text">
+      <textarea id="input-text" placeholder="Paste any text here — an article, Wikipedia excerpt, notes, documentation..."></textarea>
+      <button class="primary" id="btn-ingest-text" onclick="ingestText()">Add to Knowledge Graph</button>
+    </div>
+
+    <!-- File tab -->
+    <div class="tab-content" id="tab-file">
+      <label class="upload-area" for="file-input">
+        <input type="file" id="file-input" accept=".pdf,.txt" onchange="onFileSelected(event)" />
+        <strong>Click to upload</strong>
+        <p>Supports .pdf and .txt files</p>
+      </label>
+      <div class="file-name" id="file-name" style="display:none"></div>
+      <button class="primary" id="btn-ingest-file" onclick="ingestFile()" disabled>Add to Knowledge Graph</button>
+    </div>
+
+    <!-- Ingest result -->
+    <div id="ingest-result" style="display:none"></div>
+
+    <!-- Graph stats -->
+    <div class="graph-section" id="graph-section" style="display:none">
+      <div class="panel-title">Graph State</div>
+      <div class="stat-row">
+        <div class="stat">
+          <div class="num" id="node-count">0</div>
+          <div class="lbl">Nodes</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="edge-count">0</div>
+          <div class="lbl">Edges</div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Entities</div>
+        <div class="chips" id="node-chips"></div>
+      </div>
+      <div>
+        <div class="section-label">Relationships</div>
+        <div class="chips" id="edge-chips"></div>
+      </div>
+      <button class="danger" onclick="resetGraph()">Reset Graph</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Ask -->
+  <div class="panel">
+    <div class="panel-title">Ask a Question</div>
+    <input type="text" id="question-input" placeholder="Ask anything about the content you added..."
+           onkeydown="if(event.key==='Enter') askQuestion()" />
+    <button class="primary" id="btn-query" onclick="askQuestion()">Ask</button>
+
+    <div class="answer-section" id="answer-section" style="display:none">
+
+      <!-- Entities matched -->
+      <div>
+        <div class="section-label">Entities matched in graph</div>
+        <div class="chips" id="entity-chips"></div>
+      </div>
+
+      <!-- Graph RAG Only -->
+      <div class="result-block graph">
+        <div class="result-block-header">
+          <span class="dot"></span> Graph RAG Only — Neo4j
+        </div>
+        <div class="result-block-body">
+          <div class="answer-text" id="graph-answer"></div>
+          <div>
+            <div class="sub-label">Graph relationships used</div>
+            <div class="chips" id="graph-triples"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vector DB Only -->
+      <div class="result-block vector">
+        <div class="result-block-header">
+          <span class="dot"></span> Vector DB Only — ChromaDB
+        </div>
+        <div class="result-block-body">
+          <div class="answer-text" id="vector-answer"></div>
+          <div>
+            <div class="sub-label">Chunks retrieved</div>
+            <div class="chunks-list" id="vector-chunks"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combined -->
+      <div class="result-block combined">
+        <div class="result-block-header">
+          <span class="dot"></span> Graph + Vector Combined
+        </div>
+        <div class="result-block-body">
+          <div class="answer-text" id="combined-answer"></div>
+          <div>
+            <div class="sub-label">Graph relationships used</div>
+            <div class="chips" id="combined-triples"></div>
+          </div>
+          <div>
+            <div class="sub-label">Chunks retrieved</div>
+            <div class="chunks-list" id="combined-chunks"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div id="query-error" style="display:none"></div>
+  </div>
+
+</div>
+
+<script>
+  const API = "http://localhost:8000";
+  let selectedFile = null;
+
+  function switchTab(tab) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+    document.querySelector(`.tab[onclick="switchTab('${tab}')"]`).classList.add("active");
+    document.getElementById(`tab-${tab}`).classList.add("active");
+  }
+
+  function onFileSelected(e) {
+    selectedFile = e.target.files[0];
+    const nameEl = document.getElementById("file-name");
+    nameEl.textContent = selectedFile.name;
+    nameEl.style.display = "block";
+    document.getElementById("btn-ingest-file").disabled = false;
+  }
+
+  function setLoading(btnId, loading) {
+    const btn = document.getElementById(btnId);
+    if (loading) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span>Processing...`;
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = "Add to Knowledge Graph";
+    }
+  }
+
+  async function ingestText() {
+    const text = document.getElementById("input-text").value.trim();
+    if (!text) return;
+    setLoading("btn-ingest-text", true);
+    try {
+      const res = await fetch(`${API}/ingest/text`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Error");
+      showIngestResult(data);
+      loadGraph();
+    } catch (err) {
+      showIngestError(err.message);
+    } finally {
+      setLoading("btn-ingest-text", false);
+      document.getElementById("btn-ingest-text").innerHTML = "Add to Knowledge Graph";
+    }
+  }
+
+  async function ingestFile() {
+    if (!selectedFile) return;
+    const btn = document.getElementById("btn-ingest-file");
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span>Processing...`;
+    try {
+      const form = new FormData();
+      form.append("file", selectedFile);
+      const res = await fetch(`${API}/ingest/file`, { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Error");
+      showIngestResult(data);
+      loadGraph();
+    } catch (err) {
+      showIngestError(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "Add to Knowledge Graph";
+    }
+  }
+
+  function showIngestResult(data) {
+    const el = document.getElementById("ingest-result");
+    el.style.display = "block";
+    el.innerHTML = `
+      <div class="result-box success">
+        Processed ${data.chunks_processed} chunks<br>
+        Added ${data.nodes_added.length} entities, ${data.edges_added.length} relationships
+      </div>
+    `;
+  }
+
+  function showIngestError(msg) {
+    const el = document.getElementById("ingest-result");
+    el.style.display = "block";
+    el.innerHTML = `<div class="result-box error">${msg}</div>`;
+  }
+
+  async function loadGraph() {
+    const res = await fetch(`${API}/graph`);
+    const data = await res.json();
+    const section = document.getElementById("graph-section");
+    section.style.display = "flex";
+
+    document.getElementById("node-count").textContent = data.nodes.length;
+    document.getElementById("edge-count").textContent = data.edges.length;
+
+    const nodeChips = document.getElementById("node-chips");
+    nodeChips.innerHTML = data.nodes.length
+      ? data.nodes.map(n => `<span class="chip node">${n.id} <span style="opacity:0.5">${n.type}</span></span>`).join("")
+      : `<span class="empty-state">No entities yet</span>`;
+
+    const edgeChips = document.getElementById("edge-chips");
+    edgeChips.innerHTML = data.edges.length
+      ? data.edges.map(e => `<span class="chip edge">${e.source} → ${e.relation} → ${e.target}</span>`).join("")
+      : `<span class="empty-state">No relationships yet</span>`;
+  }
+
+  function renderChunks(containerId, chunks) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = chunks.length
+      ? chunks.map((c, i) => `
+          <div class="chunk-card">
+            <div class="chunk-index">Chunk ${i + 1} of ${chunks.length}</div>${c}
+          </div>`).join("")
+      : `<span style="font-size:12px;color:#484f58">None retrieved</span>`;
+  }
+
+  function renderTriples(containerId, triples) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = triples.length
+      ? triples.map(t => `<span class="chip edge">${t}</span>`).join("")
+      : `<span style="font-size:12px;color:#484f58">None used</span>`;
+  }
+
+  async function askQuestion() {
+    const question = document.getElementById("question-input").value.trim();
+    if (!question) return;
+
+    const btn = document.getElementById("btn-query");
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span>Thinking...`;
+
+    document.getElementById("answer-section").style.display = "none";
+    document.getElementById("query-error").style.display = "none";
+
+    try {
+      const res = await fetch(`${API}/query`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Error");
+
+      document.getElementById("answer-section").style.display = "flex";
+
+      // Entities matched
+      const entityChips = document.getElementById("entity-chips");
+      entityChips.innerHTML = data.entities_matched.length
+        ? data.entities_matched.map(e => `<span class="chip node">${e}</span>`).join("")
+        : `<span style="font-size:13px;color:#484f58">None matched</span>`;
+
+      // Graph only block
+      document.getElementById("graph-answer").textContent = data.graph_only.answer;
+      renderTriples("graph-triples", data.graph_only.graph_triples);
+
+      // Vector only block
+      document.getElementById("vector-answer").textContent = data.vector_only.answer;
+      renderChunks("vector-chunks", data.vector_only.chunks);
+
+      // Combined block
+      document.getElementById("combined-answer").textContent = data.combined.answer;
+      renderTriples("combined-triples", data.combined.graph_triples);
+      renderChunks("combined-chunks", data.combined.chunks);
+
+    } catch (err) {
+      const errEl = document.getElementById("query-error");
+      errEl.style.display = "block";
+      errEl.innerHTML = `<div class="result-box error">${err.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "Ask";
+    }
+  }
+
+  async function resetGraph() {
+    if (!confirm("Clear all graph data and vector store?")) return;
+    await fetch(`${API}/reset`, { method: "DELETE" });
+    document.getElementById("graph-section").style.display = "none";
+    document.getElementById("ingest-result").style.display = "none";
+    document.getElementById("answer-section").style.display = "none";
+    loadGraph();
+  }
+
+  // Load graph state on page load
+  loadGraph();
+</script>
+</body>
+</html>

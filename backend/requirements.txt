@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+pydantic
+langchain
+langchain-openai
+langchain-experimental
+langchain-community
+langchain-chroma
+langchain-neo4j
+neo4j
+chromadb
+networkx
+openai
+PyPDF2

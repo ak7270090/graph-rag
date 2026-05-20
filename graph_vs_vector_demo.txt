@@ -1,0 +1,59 @@
+GRAPH RAG vs VECTOR RAG — Demo Knowledge Base
+==============================================
+
+This document is intentionally written so that facts about the same topic
+are spread across different sections. Vector search finds similar text chunks.
+Graph RAG connects entities across chunks by traversing relationships.
+
+
+--- COMPANY AND PEOPLE ---
+
+Alice Chen founded NeuralBridge in 2018.
+NeuralBridge is an AI infrastructure company based in San Francisco.
+Bob Sharma is the CTO of NeuralBridge.
+Alice Chen and Bob Sharma studied together at Stanford University.
+Bob Sharma previously worked at DeepMind before joining NeuralBridge.
+Carol Diaz is the lead engineer at NeuralBridge.
+Carol Diaz was hired by Bob Sharma.
+
+
+--- PRODUCTS ---
+
+NeuralBridge developed a product called VectorFlow.
+VectorFlow is a real-time embedding pipeline tool.
+VectorFlow uses Apache Kafka for message streaming.
+VectorFlow stores embeddings in Pinecone.
+NeuralBridge also developed a second product called GraphSync.
+GraphSync is a knowledge graph automation tool.
+GraphSync uses Neo4j as its graph database.
+GraphSync was built by Carol Diaz.
+
+
+--- INVESTORS AND FUNDING ---
+
+NeuralBridge raised Series A funding from Horizon Ventures.
+Horizon Ventures is a venture capital firm based in London.
+Horizon Ventures also invested in DeepMind in its early stage.
+NeuralBridge raised Series B funding from Apex Capital.
+Apex Capital is headquartered in New York.
+Apex Capital previously funded OpenAI.
+
+
+--- TECHNOLOGIES ---
+
+Apache Kafka was originally created by LinkedIn.
+LinkedIn was acquired by Microsoft in 2016.
+Microsoft also owns GitHub.
+GitHub hosts the source code of VectorFlow.
+Pinecone is a vector database company founded in 2019.
+Neo4j is a graph database company headquartered in San Mateo.
+Stanford University is located in Palo Alto, California.
+DeepMind is an AI research lab owned by Google.
+Google is a subsidiary of Alphabet Inc.
+
+
+--- PARTNERSHIPS ---
+
+NeuralBridge partnered with Pinecone for enterprise vector storage.
+NeuralBridge partnered with Neo4j for graph database support.
+Carol Diaz represented NeuralBridge at the Neo4j partnership signing.
